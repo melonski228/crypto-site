@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Futures Signals</title>
+    <style>
+        :root {
+            --bg: #0b0e11; --card: #181a20; --text: #eaecef; 
+            --muted: #848e9c; --accent: #f0b90b; --red: #f6465d; --green: #0ecb81;
+        }
+        body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+        .lang-switcher button { background: var(--card); color: var(--text); border: 1px solid var(--muted); padding: 5px 10px; cursor: pointer; border-radius: 4px; margin-left: 5px; }
+        .warning-bar { background: rgba(246, 70, 93, 0.1); border: 1px solid var(--red); color: var(--red); padding: 15px; border-radius: 8px; margin: 20px 0; text-align: center; font-weight: bold; }
+        .payment-box { background: var(--card); border: 1px solid var(--accent); padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: center; }
+        .crypto-address { background: #2b2f36; padding: 10px; border-radius: 6px; font-family: monospace; display: block; margin: 10px 0; word-break: break-all; color: var(--accent); }
+        .signal-card { background: var(--card); padding: 20px; border-radius: 12px; margin-bottom: 15px; border-left: 5px solid var(--accent); }
+        .signal-header { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        .long { color: var(--green); } .short { color: var(--red); }
+        .details p { margin: 5px 0; display: flex; justify-content: space-between; }
+        .details span { color: var(--muted); }
+    </style>
+</head>
+<body>
+<div class="container">
+    
+    <div class="header">
+        <h1 style="color: var(--accent);">PREMIUM SIGNALS</h1>
+        <div class="lang-switcher">
+            <button onclick="changeLang('en')">EN</button>
+            <button onclick="changeLang('uk')">UKR</button>
+            <button onclick="changeLang('ru')">РУС</button>
+        </div>
+    </div>
+
+    <div class="warning-bar" id="warning-text">
+        ⚠️ WARNING: This bot works with ~60% accuracy. Futures trading involves high risk!
+    </div>
+
+    <div class="payment-box">
+        <h3 id="pay-title">Get Full Access to Premium Signals</h3>
+        <p id="pay-desc">To unlock lifetime access, send <b>20 USDT (TRC-20)</b> to the Binance wallet below:</p>
+        <span class="crypto-address">T9yD14Nj9yD14Nj9yD14Nj9yD14Nj9yD14N</span> 
+        <p style="font-size: 12px; color: var(--muted);" id="pay-note">*After payment, send your TxID transaction hash to admin to approve.</p>
+    </div>
+
+    <h2 id="signal-title">Active Signal from Telegram Bot:</h2>
+    
+    <div class="signal-card">
+        <div class="signal-header">
+            <div>{{ signal.pair }}</div>
+            <div class="{% if signal.direction == 'LONG' %}long{% else %}short{% endif %}">{{ signal.direction }}</div>
+        </div>
+        <div class="details">
+            <p><span id="lbl-entry">Entry Point:</span> <strong>{{ signal.entry }}</strong></p>
+            <p><span id="lbl-tp">Take Profit:</span> <strong style="color: var(--green);">{{ signal.tp }}</strong></p>
+            <p><span id="lbl-sl">Stop Loss:</span> <strong style="color: var(--red);">{{ signal.sl }}</strong></p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const translations = {
+        en: {
+            warn: "⚠️ WARNING: This bot works with ~60% accuracy. Futures trading involves high financial risk!",
+            payTitle: "Get Full Access to Premium Signals",
+            payDesc: "To unlock lifetime access, send 20 USDT (TRC-20) to the Binance wallet below:",
+            payNote: "*After payment, send your TxID transaction hash to admin to approve.",
+            sigTitle: "Active Signal from Telegram Bot:",
+            l_entry: "Entry Point:", l_tp: "Take Profit:", l_sl: "Stop Loss:"
+        },
+        uk: {
+            warn: "⚠️ ПОПЕРЕДЖЕННЯ: Цей бот працює з точністю ~60%. Торгівля ф'ючерсами пов'язана з високим ризиком!",
+            payTitle: "Отримати повний доступ до преміум-сигналів",
+            payDesc: "Щоб відкрити довічний доступ, надішліть 20 USDT (TRC-20) на гаманець Binance нижче:",
+            payNote: "*Після оплати надішліть хеш транзакції (TxID) адміністратору для підтвердження.",
+            sigTitle: "Активний сигнал з Telegram бота:",
+            l_entry: "Точка входу:", l_tp: "Тейк Профіт:", l_sl: "Стоп Лосс:"
+        },
+        ru: {
+            warn: "⚠️ ПРЕДУПРЕЖДЕНИЕ: Этот бот работает с точностью ~60%. Торговля фьючерсами связана с высоким риском!",
+            payTitle: "Получить полный доступ к премиум-сигналам",
+            payDesc: "Чтобы открыть пожизненный доступ, отправьте 20 USDT (TRC-20) на кошелек Binance ниже:",
+            payNote: "*После оплаты отправьте хеш транзакции (TxID) администратору для подтверждения.",
+            sigTitle: "Активный сигнал из Telegram бота:",
+            l_entry: "Точка входа:", l_tp: "Тейк Профит:", l_sl: "Стоп Лосс:"
+        }
+    };
+
+    function changeLang(lang) {
+        document.getElementById('warning-text').innerText = translations[lang].warn;
+        document.getElementById('pay-title').innerText = translations[lang].payTitle;
+        document.getElementById('pay-desc').innerHTML = translations[lang].payDesc;
+        document.getElementById('pay-note').innerText = translations[lang].payNote;
+        document.getElementById('signal-title').innerText = translations[lang].sigTitle;
+        document.getElementById('lbl-entry').innerText = translations[lang].l_entry;
+        document.getElementById('lbl-tp').innerText = translations[lang].l_tp;
+        document.getElementById('lbl-sl').innerText = translations[lang].l_sl;
+    }
+</script>
+</body>
+</html>

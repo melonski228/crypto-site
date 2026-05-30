@@ -1,0 +1,118 @@
+import telebot
+import requests
+import time
+from flask import Flask, render_template
+from threading import Thread
+
+app = Flask(__name__)
+
+# --- НАЛАШТУВАННЯ ---
+BOT_TOKEN = "8851891430:AAHxUzlfk5hFd_n30UjoQnZgpRnbEKgywrE"  # Токен від @BotFather
+USER_ID = 8427657120  # Твій Telegram ID (щоб бот писав тобі)
+
+# Список монет для автоматичного сканування
+MONITORED_PAIRS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+
+bot = telebot.TeleBot(BOT_TOKEN)
+
+# Головні дані, які відображаються на сайті
+latest_signal = {
+    "pair": "Сканування ринку",
+    "direction": "WAIT",
+    "entry": "Робот шукає точку входу...",
+    "tp": "-",
+    "sl": "-",
+    "long_percent": 50,
+    "short_percent": 50
+}
+
+# Функція аналізу ринку через Binance
+def calculate_market_data(symbol):
+    try:
+        url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=15m&limit=30"
+        res = requests.get(url).json()
+        closes = [float(candle[4]) for candle in res]
+        current_price = closes[-1]
+        
+        gains, losses = 0, 0
+        for i in range(1, len(closes)):
+            diff = closes[i] - closes[i-1]
+            if diff > 0: gains += diff
+            else: losses += abs(diff)
+                
+        if (gains + losses) == 0: return 50, 50, current_price
+            
+        long_percent = int((gains / (gains + losses)) * 100)
+        if long_percent > 85: long_percent = 83
+        if long_percent < 15: long_percent = 17
+        
+        return long_percent, 100 - long_percent, current_price
+    except:
+        return None, None, None
+
+# Автоматичний сканер, який ОНОВЛЮЄ САЙТ та відправляє ТГ-повідомлення
+def auto_signal_scanner():
+    global latest_signal
+    last_sent_prices = {pair: 0 for pair in MONITORED_PAIRS}
+    
+    while True:
+        for pair in MONITORED_PAIRS:
+            long_p, short_p, price = calculate_market_data(pair)
+            if long_p is None: continue
+                
+            formatted_pair = f"{pair[:-4]}/{pair[-4:]}"
+            
+            # Якщо знайшли сильний рух (більше 65% в одну зі сторін)
+            if (long_p >= 65 or short_p >= 65) and abs(price - last_sent_prices[pair]) > (price * 0.003):
+                
+                direction = "LONG" if long_p > short_p else "SHORT"
+                
+                if direction == "LONG":
+                    tp = round(price * 1.02, 2)
+                    sl = round(price * 0.99, 2)
+                else:
+                    tp = round(price * 0.98, 2)
+                    sl = round(price * 1.01, 2)
+                
+                # 1. ОНОВЛЮЄМО ДАНІ ДЛЯ САЙТУ
+                latest_signal = {
+                    "pair": formatted_pair,
+                    "direction": direction,
+                    "entry": str(price),
+                    "tp": str(tp),
+                    "sl": str(sl),
+                    "long_percent": long_p,
+                    "short_percent": short_p
+                }
+                
+                # 2. ФОРМУЄМО ТЕКСТ ДЛЯ ТЕЛЕГРАМУ
+                tg_text = (
+                    f"🚨 **АВТО-СИГНАЛ НА САЙТІ** 🚨\n\n"
+                    f"🪙 **Монета:** {formatted_pair}\n"
+                    f"🚦 **Напрямок:** {'📈 LONG' if direction == 'LONG' else '📉 SHORT'}\n"
+                    f"💵 **Вхід:** {price}\n"
+                    f"🎯 **Тейк:** {tp} | 🛡️ **Стоп:** {sl}\n\n"
+                    f"📊 Сила ринку: LONG {long_p}% | SHORT {short_p}%"
+                )
+                
+                try:
+                    bot.send_message(USER_ID, tg_text, parse_mode="Markdown")
+                    last_sent_prices[pair] = price
+                except Exception as e:
+                    print(f"Помилка відправки в ТГ: {e}")
+                    
+        time.sleep(300) # Сканувати кожні 5 хвилин
+
+# --- ЗАПУСК САЙТУ ---
+@app.route('/')
+def home():
+    return render_template('index.html', signal=latest_signal)
+
+if __name__ == '__main__':
+    # Запуск сканера в окремому потоці
+    scanner_thread = Thread(target=auto_signal_scanner)
+    scanner_thread.daemon = True
+    scanner_thread.start()
+    
+    # Запуск сайту
+    app.run(debug=True, port=5000, use_reloader=False)
